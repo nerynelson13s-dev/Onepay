@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'nerynelson13s@gmail.com';
+    }
+
+    function isAdminDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || isAdminDoc();
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.province is string && data.province.size() <= 60 &&
+             data.defaultAddress is string && data.defaultAddress.size() <= 250 &&
+             data.demoBalanceKz is number && data.demoBalanceKz >= 0 && data.demoBalanceKz <= 50000000 &&
+             data.accountStatus in ['ACTIVE', 'SUSPENDED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDeliveryAddress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 50 &&
+             data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
+             data.province is string && data.province.size() >= 2 && data.province.size() <= 60 &&
+             data.municipality is string && data.municipality.size() >= 2 && data.municipality.size() <= 80 &&
+             data.streetDetails is string && data.streetDetails.size() >= 3 && data.streetDetails.size() <= 200 &&
+             data.primaryAddress is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
+             data.category in ['Eletrónicos', 'Moda', 'Calçado', 'Desporto', 'Casa', 'Acessórios'] &&
+             data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 60 &&
+             data.originCountry is string && data.originCountry.size() >= 2 && data.originCountry.size() <= 60 &&
+             data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 50000 &&
+             data.estimatedShippingUsd is number && data.estimatedShippingUsd >= 0 && data.estimatedShippingUsd <= 5000 &&
+             data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 80 &&
+             data.featured is bool &&
+             data.active is bool &&
+             data.stockStatus in ['Disponível', 'Sob Encomenda', 'Esgotado'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 30 &&
+             data.productSummary is string && data.productSummary.size() >= 2 && data.productSummary.size() <= 200 &&
+             data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50 &&
+             data.subtotalUsd is number && data.subtotalUsd > 0 && data.subtotalUsd <= 100000 &&
+             data.serviceFeeUsd is number && data.serviceFeeUsd >= 0 && data.serviceFeeUsd <= 20000 &&
+             data.deliveryCostUsd is number && data.deliveryCostUsd >= 0 && data.deliveryCostUsd <= 10000 &&
+             data.totalUsd is number && data.totalUsd > 0 && data.totalUsd <= 130000 &&
+             data.exchangeRateKz is number && data.exchangeRateKz > 0 && data.exchangeRateKz <= 5000 &&
+             data.totalKz is number && data.totalKz > 0 && data.totalKz <= 500000000 &&
+             data.paymentMethod in ['SIMULATED_MULTICAIXA', 'SIMULATED_TRANSFER', 'SIMULATED_DEMO_WALLET', 'PENDING_PARTNER_GATEWAY'] &&
+             data.paymentModeLabel is string && data.paymentModeLabel.size() >= 5 && data.paymentModeLabel.size() <= 80 &&
+             data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 250 &&
+             data.status in ['COMPRA_SOLICITADA', 'PAGAMENTO_CONFIRMADO', 'ENCOMENDA_ENVIADA', 'EM_TRANSITO', 'CHEGADA_ANGOLA', 'ENTREGUE'] &&
+             data.simulatedPaymentStatus in ['SIMULADO_REGISTADO', 'SIMULADO_CONFIRMADO_DEMO'] &&
+             data.trackingCode is string && data.trackingCode.size() <= 40 &&
+             data.demoRecord is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+             data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 120 &&
+             data.orderNumber is string && data.orderNumber.size() <= 30 &&
+             data.category in ['Atraso na Entrega', 'Produto Danificado', 'Dúvida de Pagamento', 'Reembolso / Garantia', 'Outro'] &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 120 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 1000 &&
+             data.status in ['ABERTO', 'EM_ANALISE', 'RESOLVIDO'] &&
+             data.adminResponse is string && data.adminResponse.size() <= 600 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRole(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+             data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.exchangeRateKzPerUsd is number && data.exchangeRateKzPerUsd >= 100 && data.exchangeRateKzPerUsd <= 5000 &&
+             data.serviceFeePercent is number && data.serviceFeePercent >= 0 && data.serviceFeePercent <= 50 &&
+             data.baseShippingUsd is number && data.baseShippingUsd >= 0 && data.baseShippingUsd <= 500 &&
+             data.internationalShoppingEnabled is bool &&
+             data.paymentsSimulationOnly is bool &&
+             data.expansionCountries is string && data.expansionCountries.size() >= 2 && data.expansionCountries.size() <= 200 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. Collection Rules
+
+    // Users (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'phone', 'province', 'defaultAddress', 'demoBalanceKz', 'accountStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'phone', 'province', 'defaultAddress', 'demoBalanceKz', 'accountStatus', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().accountStatus == existing().accountStatus &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'phone', 'province', 'defaultAddress', 'demoBalanceKz', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // User-scoped delivery addresses
+      match /addresses/{addressId} {
+        allow get: if isValidId(userId) && isValidId(addressId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+
+        allow create: if isValidId(userId) && isValidId(addressId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'label', 'recipientName', 'phone', 'province', 'municipality', 'streetDetails', 'primaryAddress', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'recipientName', 'phone', 'province', 'municipality', 'streetDetails', 'primaryAddress', 'createdAt', 'updatedAt']) &&
+                         isValidDeliveryAddress(incoming());
+
+        allow update: if isValidId(userId) && isValidId(addressId) &&
+                         isOwner(userId) &&
+                         isValidDeliveryAddress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'recipientName', 'phone', 'province', 'municipality', 'streetDetails', 'primaryAddress', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(addressId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // International Product Catalog
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(productId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['title', 'description', 'category', 'storeName', 'originCountry', 'priceUsd', 'estimatedShippingUsd', 'imageKey', 'featured', 'active', 'stockStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'category', 'storeName', 'originCountry', 'priceUsd', 'estimatedShippingUsd', 'imageKey', 'featured', 'active', 'stockStatus', 'createdAt', 'updatedAt']) &&
+                       isValidProduct(incoming());
+
+      allow update: if isValidId(productId) &&
+                       isAdmin() &&
+                       isValidProduct(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'storeName', 'originCountry', 'priceUsd', 'estimatedShippingUsd', 'imageKey', 'featured', 'active', 'stockStatus', 'updatedAt']);
+
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Customer Orders (One Pay & One Delivery)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() && isValidId(orderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'COMPRA_SOLICITADA' &&
+                       incoming().simulatedPaymentStatus == 'SIMULADO_REGISTADO' &&
+                       incoming().demoRecord == true &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerPhone', 'orderNumber', 'productSummary', 'itemCount', 'subtotalUsd', 'serviceFeeUsd', 'deliveryCostUsd', 'totalUsd', 'exchangeRateKz', 'totalKz', 'paymentMethod', 'paymentModeLabel', 'deliveryAddress', 'status', 'simulatedPaymentStatus', 'trackingCode', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerPhone', 'orderNumber', 'productSummary', 'itemCount', 'subtotalUsd', 'serviceFeeUsd', 'deliveryCostUsd', 'totalUsd', 'exchangeRateKz', 'totalKz', 'paymentMethod', 'paymentModeLabel', 'deliveryAddress', 'status', 'simulatedPaymentStatus', 'trackingCode', 'demoRecord', 'createdAt', 'updatedAt']) &&
+                       isValidOrder(incoming());
+
+      allow update: if isSignedIn() && isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'simulatedPaymentStatus', 'trackingCode', 'deliveryAddress', 'updatedAt']);
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Customer Support & Protection Tickets (One Protection)
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'ABERTO' &&
+                       incoming().adminResponse == '' &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerEmail', 'orderNumber', 'category', 'subject', 'description', 'status', 'adminResponse', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerEmail', 'orderNumber', 'category', 'subject', 'description', 'status', 'adminResponse', 'createdAt', 'updatedAt']) &&
+                       isValidSupportTicket(incoming());
+
+      allow update: if isSignedIn() && isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status != 'RESOLVIDO' &&
+                           incoming().status == existing().status &&
+                           incoming().adminResponse == existing().adminResponse &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'description', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    // Admin Team Registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update: if isValidId(adminUid) &&
+                               isBootstrappedAdmin() &&
+                               incoming().keys().hasAll(['email', 'displayName', 'roleTitle', 'createdAt']) &&
+                               incoming().keys().hasOnly(['email', 'displayName', 'roleTitle', 'createdAt']) &&
+                               isValidAdminRole(incoming());
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    // Platform Operational Settings
+    match /platform_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isBootstrappedAdmin();
+      allow create, update: if isValidId(configId) &&
+                               isAdmin() &&
+                               incoming().keys().hasAll(['exchangeRateKzPerUsd', 'serviceFeePercent', 'baseShippingUsd', 'internationalShoppingEnabled', 'paymentsSimulationOnly', 'expansionCountries', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['exchangeRateKzPerUsd', 'serviceFeePercent', 'baseShippingUsd', 'internationalShoppingEnabled', 'paymentsSimulationOnly', 'expansionCountries', 'updatedAt']) &&
+                               isValidPlatformConfig(incoming());
+      allow delete: if false;
+    }
+  }
+}

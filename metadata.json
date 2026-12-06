@@ -1,0 +1,6 @@
+{
+  "name": "EasyPay One",
+  "description": "Plataforma angolana de comércio digital para compras em lojas internacionais — Angola ligada ao mundo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

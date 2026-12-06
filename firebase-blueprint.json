@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil do cliente EasyPay One com dados de contacto, província e saldo demonstrativo.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do utilizador autenticado." },
+        "fullName": { "type": "string", "description": "Nome completo do cliente." },
+        "email": { "type": "string", "description": "Email do cliente." },
+        "phone": { "type": "string", "description": "Número de telefone em Angola." },
+        "province": { "type": "string", "description": "Província de residência." },
+        "defaultAddress": { "type": "string", "description": "Morada principal de entrega." },
+        "demoBalanceKz": { "type": "number", "description": "Saldo apenas demonstrativo em Kwanzas na versão de teste." },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"], "description": "Estado da conta." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Data de criação (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Data da última atualização (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "fullName", "email", "phone", "province", "defaultAddress", "demoBalanceKz", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "DeliveryAddress": {
+      "title": "DeliveryAddress",
+      "description": "Morada de entrega registada pelo cliente.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do cliente proprietário." },
+        "label": { "type": "string", "description": "Etiqueta da morada (ex.: Casa, Trabalho)." },
+        "recipientName": { "type": "string", "description": "Nome do destinatário." },
+        "phone": { "type": "string", "description": "Telefone de contacto para entrega." },
+        "province": { "type": "string", "description": "Província em Angola." },
+        "municipality": { "type": "string", "description": "Município ou distrito." },
+        "streetDetails": { "type": "string", "description": "Rua, bairro e referência." },
+        "primaryAddress": { "type": "boolean", "description": "Indica se é a morada principal." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Data de criação." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Data de atualização." }
+      },
+      "required": ["userId", "label", "recipientName", "phone", "province", "municipality", "streetDetails", "primaryAddress", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produto internacional disponível no catálogo One Shopping.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Nome do produto internacional." },
+        "description": { "type": "string", "description": "Descrição detalhada do artigo." },
+        "category": { "type": "string", "enum": ["Eletrónicos", "Moda", "Calçado", "Desporto", "Casa", "Acessórios"], "description": "Categoria do produto." },
+        "storeName": { "type": "string", "description": "Loja internacional de origem." },
+        "originCountry": { "type": "string", "description": "País de origem do envio." },
+        "priceUsd": { "type": "number", "description": "Preço em dólares americanos (USD)." },
+        "estimatedShippingUsd": { "type": "number", "description": "Custo estimado de transporte internacional em USD." },
+        "imageKey": { "type": "string", "description": "Identificador da imagem ilustrativa." },
+        "featured": { "type": "boolean", "description": "Destaque no painel principal." },
+        "active": { "type": "boolean", "description": "Visível no catálogo." },
+        "stockStatus": { "type": "string", "enum": ["Disponível", "Sob Encomenda", "Esgotado"], "description": "Disponibilidade do produto." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Data de criação." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Data de atualização." }
+      },
+      "required": ["title", "description", "category", "storeName", "originCountry", "priceUsd", "estimatedShippingUsd", "imageKey", "featured", "active", "stockStatus", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Encomenda internacional com simulação de pagamento One Pay e rastreio One Delivery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do cliente que solicitou a compra." },
+        "customerName": { "type": "string", "description": "Nome do cliente." },
+        "customerPhone": { "type": "string", "description": "Telefone do cliente." },
+        "orderNumber": { "type": "string", "description": "Referência legível da encomenda." },
+        "productSummary": { "type": "string", "description": "Resumo dos produtos encomendados." },
+        "itemCount": { "type": "integer", "description": "Quantidade total de artigos." },
+        "subtotalUsd": { "type": "number", "description": "Subtotal dos artigos em USD." },
+        "serviceFeeUsd": { "type": "number", "description": "Comissão de serviço EasyPay One em USD." },
+        "deliveryCostUsd": { "type": "number", "description": "Custo de entrega em USD." },
+        "totalUsd": { "type": "number", "description": "Total em USD." },
+        "exchangeRateKz": { "type": "number", "description": "Taxa indicativa USD para Kz." },
+        "totalKz": { "type": "number", "description": "Valor total estimado em Kwanzas." },
+        "paymentMethod": { "type": "string", "enum": ["SIMULATED_MULTICAIXA", "SIMULATED_TRANSFER", "SIMULATED_DEMO_WALLET", "PENDING_PARTNER_GATEWAY"], "description": "Método de pagamento selecionado (simulado na v1)." },
+        "paymentModeLabel": { "type": "string", "description": "Etiqueta clara indicando modo demonstrativo." },
+        "deliveryAddress": { "type": "string", "description": "Morada de entrega em Angola." },
+        "status": { "type": "string", "enum": ["COMPRA_SOLICITADA", "PAGAMENTO_CONFIRMADO", "ENCOMENDA_ENVIADA", "EM_TRANSITO", "CHEGADA_ANGOLA", "ENTREGUE"], "description": "Estado logístico na One Delivery." },
+        "simulatedPaymentStatus": { "type": "string", "enum": ["SIMULADO_REGISTADO", "SIMULADO_CONFIRMADO_DEMO"], "description": "Estado da simulação de pagamento." },
+        "trackingCode": { "type": "string", "description": "Código de seguimento internacional." },
+        "demoRecord": { "type": "boolean", "description": "Marca claramente que se trata de registo demonstrativo." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Data de criação." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Data de atualização." }
+      },
+      "required": ["userId", "customerName", "customerPhone", "orderNumber", "productSummary", "itemCount", "subtotalUsd", "serviceFeeUsd", "deliveryCostUsd", "totalUsd", "exchangeRateKz", "totalKz", "paymentMethod", "paymentModeLabel", "deliveryAddress", "status", "simulatedPaymentStatus", "trackingCode", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Pedido de apoio ou reclamação na área One Protection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do cliente." },
+        "customerName": { "type": "string", "description": "Nome do cliente." },
+        "customerEmail": { "type": "string", "description": "Email de resposta." },
+        "orderNumber": { "type": "string", "description": "Número da encomenda relacionada (opcional)." },
+        "category": { "type": "string", "enum": ["Atraso na Entrega", "Produto Danificado", "Dúvida de Pagamento", "Reembolso / Garantia", "Outro"], "description": "Categoria do pedido." },
+        "subject": { "type": "string", "description": "Assunto do pedido de apoio." },
+        "description": { "type": "string", "description": "Descrição detalhada da reclamação ou dúvida." },
+        "status": { "type": "string", "enum": ["ABERTO", "EM_ANALISE", "RESOLVIDO"], "description": "Estado do atendimento." },
+        "adminResponse": { "type": "string", "description": "Resposta da equipa EasyPay One." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Data de criação." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Data de atualização." }
+      },
+      "required": ["userId", "customerName", "customerEmail", "orderNumber", "category", "subject", "description", "status", "adminResponse", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Registo de colaborador autorizado no Painel Administrativo EasyPay One.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Email do administrador." },
+        "displayName": { "type": "string", "description": "Nome do colaborador." },
+        "roleTitle": { "type": "string", "description": "Função operacional." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Data de atribuição." }
+      },
+      "required": ["email", "displayName", "roleTitle", "createdAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Parâmetros operacionais da plataforma EasyPay One.",
+      "type": "object",
+      "properties": {
+        "exchangeRateKzPerUsd": { "type": "number", "description": "Taxa indicativa USD para Kwanza." },
+        "serviceFeePercent": { "type": "number", "description": "Comissão de serviço em percentagem." },
+        "baseShippingUsd": { "type": "number", "description": "Custo base de envio internacional em USD." },
+        "internationalShoppingEnabled": { "type": "boolean", "description": "Estado do módulo One Shopping." },
+        "paymentsSimulationOnly": { "type": "boolean", "description": "Modo de pagamentos simulados ativo." },
+        "expansionCountries": { "type": "string", "description": "Mercados ativos e planeados em África." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Data de atualização." }
+      },
+      "required": ["exchangeRateKzPerUsd", "serviceFeePercent", "baseShippingUsd", "internationalShoppingEnabled", "paymentsSimulationOnly", "expansionCountries", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfis privados dos clientes EasyPay One."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/DeliveryAddress" },
+      "description": "Moradas de entrega de cada cliente."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catálogo internacional One Shopping."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Encomendas de clientes e rastreio One Delivery."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Pedidos de apoio e reclamações One Protection."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Equipa administrativa autorizada."
+    },
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Parâmetros operacionais e de expansão."
+    }
+  }
+}
